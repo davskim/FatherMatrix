@@ -430,8 +430,8 @@ close(rbbTimeBar)
 % This actually turned out to be a pretty insane way of detecting
 % beambreaks... I set the threshold to 200 ms... Seems pretty reasonable...
 
-figure;
-hold on;
+% figure;
+% hold on;
 for i = 1:length(timeResTablesAllRats)
     % Making a patch cell that can quickly visualize some empty data...
     timePatch = {};
@@ -448,40 +448,70 @@ for i = 1:length(timeResTablesAllRats)
     timeSkips = timediff > threshold; % Identify time skips greater than 1 second
     breaks = find(timeSkips); % Find indices of breaks
     
-    tic;
+    % tic;
+    % 
+    % if ~isempty(breaks)
+    %     for j = 1:length(breaks)+1
+    %         if j == 1
+    %             timePatch{j} = [tm(1) ; tm(breaks(j))];
+    %         elseif j == length(breaks)+1
+    %             timePatch{j} = [tm(breaks(j-1)+1) ; tm(end)];
+    %         else
+    %             timePatch{j} = [tm(breaks(j-1)+1) ; tm(breaks(j))];
+    %         end
+    %     end
+    % else
+    %     % There are no timegaps. timePatch should be from beginning to end
+    %     timePatch{1} = [tm(1),tm(end)];
+    % end
+    % 
+    % toc
 
-    if ~isempty(breaks)
-        for j = 1:length(breaks)+1
-            if j == 1
-                timePatch{j} = [tm(1) ; tm(breaks(j))];
-            elseif j == length(breaks)+1
-                timePatch{j} = [tm(breaks(j-1)+1) ; tm(end)];
-            else
-                timePatch{j} = [tm(breaks(j-1)+1) ; tm(breaks(j))];
-            end
-        end
-    else
-        % There are no timegaps. timePatch should be from beginning to end
-        timePatch{1} = [tm(1),tm(end)];
-    end
-
-    toc
-
-    % Visualize the time gaps detected
-    for j = 1:length(timePatch)
-        % dtTP = datetime(timePatch{j}/1e6,"ConvertFrom","posixtime", ...
-        %     "Format","dd-MMM-uuuu HH:mm:ss.SSS","TimeZone",'UTC');
-        dtTP = timePatch{j};
-        plot(dtTP, [1; 1]*i, 'LineWidth', 5, 'Color',"g"); % Plot each time patch
-    end
-    xlabel('Time');
-    ylabel('Data Presence');
-    title('Time Gaps in Data');
-    ylim([0 length(consolTablesAllRats)]);
-    xlim(datetime([experimentStart,experimentEnd] /1e6,"ConvertFrom","posixtime", ...
-        'Format','dd-MMM-uuuu HH:mm:ss','TimeZone','UTC'));
+    % % Visualize the time gaps detected
+    % for j = 1:length(timePatch)
+    %     % dtTP = datetime(timePatch{j}/1e6,"ConvertFrom","posixtime", ...
+    %     %     "Format","dd-MMM-uuuu HH:mm:ss.SSS","TimeZone",'UTC');
+    %     dtTP = timePatch{j};
+    %     plot(dtTP, [1; 1]*i, 'LineWidth', 5, 'Color',"g"); % Plot each time patch
+    % end
+    % xlabel('Time');
+    % ylabel('Data Presence');
+    % title('Time Gaps in Data');
+    % ylim([0 length(consolTablesAllRats)]);
+    % xlim(datetime([experimentStart,experimentEnd] /1e6,"ConvertFrom","posixtime", ...
+    %     'Format','dd-MMM-uuuu HH:mm:ss','TimeZone','UTC'));
 end
-hold off;
+% hold off;
+
+
+
+sltime = NaT;
+sltime.TimeZone = "UTC";
+breakdat = zeros(length(breaks),8);
+for i = 1:length(breaks)
+    if i < length(breaks)
+        slice = specRBB(breaks(i)+1:breaks(i+1),:);
+    else
+        slice = specRBB(breaks(i)+1:end,:);
+    end
+    sltime(i,1) = slice{1,"UTC"};
+    slice = slice{:,["EIO0","EIO1","EIO2","EIO3","EIO4","EIO5","EIO6","EIO7"]};
+    breakdat(i,:) = any(slice == 0, 1);
+   
+end
+
+
+%% Binning the damn thing now
+binTab = table();
+beamBreakNames = {"EIO0","EIO1","EIO2","EIO3","EIO4","EIO5","EIO6","EIO7"};
+for i = 1:length(beamBreakNames)
+    binnedTemp = binByDatetime(sltime,breakdat(:,i),minutes(1));
+    binTab = [binTab table(binnedTemp.data,'VariableNames',beamBreakNames{i})];
+end
+
+binTab = [table(binnedTemp.t,'VariableNames',"Time") binTab];
+
+
 
 
 
@@ -586,8 +616,8 @@ DatetimeFromTitle('RatBehavioralBox_RBB04_T20250620-110013000.mp4')
 
 
 %% Probing for MBB beambreaks
-timofint = datetime('Sep-03-2023 02:55:00.000','InputFormat','MMM-dd-yyyy HH:mm:ss.SSS','TimeZone',"UTC")
-findVideofromDatetime(vRBBdirs{1},timofint,300, true);
+timofint = datetime('Jul-25-2023 10:05:00.000','InputFormat','MMM-dd-yyyy HH:mm:ss.SSS','TimeZone',"UTC")
+findVideofromDatetime(vRBBdirs{1},timofint,1800, true);
 
 %% Finding beambreaks based on timebreaks and investigating
 specRBB = consolTablesAllRats{1};
@@ -695,7 +725,7 @@ end
 % I think you'll have to start with something like vRBBs, which is luckily
 % fairly straightforward to have...
 % Find where this belongs
-function frames = findVideofromDatetime(vRBBs,frame2find,frames2get,playvid)    
+function [frames frametimes] = findVideofromDatetime(vRBBs,frame2find,frames2get,playvid)    
     % Which vRBB?
     % testvRBB = vRBBdirs{1};
 
@@ -756,7 +786,7 @@ function frames = findVideofromDatetime(vRBBs,frame2find,frames2get,playvid)
             framet = datetime(dateText, 'InputFormat', 'MMM dd yyyy HH:mm:ss.SSS','TimeZone',"UTC");
         end
 
-    else
+    else % What to do when you don't have a timer file
 
         v = VideoReader(specVideoPath);
         dr = v.Duration;
