@@ -657,6 +657,10 @@ figure;
 timediff(timediff > 700) = 0;
 histogram(timediff)
 
+%% MBB Beambreak probing with a simultaneous view of beambreak
+timofint = datetime('Jul-25-2023 14:41:00.000','InputFormat','MMM-dd-yyyy HH:mm:ss.SSS','TimeZone',"UTC")
+beamofint = timeResTablesAllRats{1};
+findVideoCrossRefBeamBreak(vRBBdirs{1},timofint,1800,beamofint);
 
 
 
@@ -667,10 +671,63 @@ histogram(timediff)
 
 
 
+function findVideoCrossRefBeamBreak(vRBBs,frame2find,frames2get,beamofint)
+    [frames, framet] = findVideofromDatetime(vRBBs,frame2find,frames2get,0);
+    logs = beamofint.UTC >= framet(1) & beamofint.UTC <= framet(end); 
+    timeresbeams = beamofint(logs,:);
+    
+    hasBeBr = any(table2array(timeresbeams(:,3:end)) == 0,2);
+    bbTimes = timeresbeams.UTC(hasBeBr);
+    
+    framewBB = logical(zeros(length(framet),1));
+    for i = 1:length(bbTimes)
+        low = 1;
+        high = length(framet);
+        while low < high
+            mid = round((high+low) / 2);
+            if framet(mid) > bbTimes(i) 
+                high = mid-1;
+            else
+                low = mid;
+            end
+        end
+        
+        % Before this, it always assumes the closest point BEFORE the query
+        % point is the closest, but that's not always true!
+        % final comparison to find closest point! 
+        if bbTimes(i) - framet(low) > framet(low+1) - bbTimes(i) 
+            low = low + 1;
+        end
+
+        framewBB(low) = true;
+    end
+    
+    % figure;
+    % plot(timeresbeams.UTC,hasBeBr,'o');
+    % hold on;
+    % plot(framet,ones(length(framet),1),'o');
+    % plot(framet(framewBB),1.2* ones(1,length(framet(framewBB))),'o')
+    % ylim([-.2 2])
+
+    f = figure;
+    while ishandle(f)
+        for i = 1:size(frames,4) % gets framenum
+            subplot(1,20,1:19);
+            imagesc(frames(:,:,1,i));
+            colormap("gray");
+            drawnow;
+            
+            subplot(1,20,20);
+            imagesc(framewBB(i));
+            drawnow;
+        end
+    end
 
 
+    disp("lol")
 
 
+end
 
 
 % Using FFMPEG 
@@ -725,7 +782,7 @@ end
 % I think you'll have to start with something like vRBBs, which is luckily
 % fairly straightforward to have...
 % Find where this belongs
-function [frames frametimes] = findVideofromDatetime(vRBBs,frame2find,frames2get,playvid)    
+function [frames, frametimes] = findVideofromDatetime(vRBBs,frame2find,frames2get,playvid)    
     % Which vRBB?
     % testvRBB = vRBBdirs{1};
 
@@ -831,7 +888,7 @@ function [frames frametimes] = findVideofromDatetime(vRBBs,frame2find,frames2get
 
     startIdx = low - 1;                  % first frame you want
     frames = ffmpeg_frames_from_index(specVideoPath, startIdx, frames2get);
-
+    frametimes = framet(startIdx+1:startIdx + frames2get);
 
     % Old method. Slow as shit
     % % % % Finally, load in the video frames
