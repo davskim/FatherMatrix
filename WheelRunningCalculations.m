@@ -1,5 +1,5 @@
 curpath = cd;
-[filename, pathname] = uigetfile('*.csv', 'Select CSVs of the Analog Data',"MultiSelect","on");
+[filename, pathname] = uigetfile('*.csv', 'Select CSVs of the Raw Data',"MultiSelect","on");
 if isequal(filename,0)
     disp('User canceled');
     error('Select CSVs')
@@ -12,11 +12,20 @@ end
 guess = longestCommonPrefix(filename);
 rtnam = inputdlg("Box Root Name","What is the system prefix?",1,guess);
 
-%% TODO: CHANGE RBB0 THING!!! WILL NOT WORK FOR MBBs OR DOUBLE DIGITS
-maxboxes = inputdlg("Max box number","How many BBs are to be analyzed?",1,"4");
-maxboxes = str2num(maxboxes{1});
+%% TODO: THIS THING SUCKS FIX IT
+% maxboxes = inputdlg("Max box number","How many BBs are to be analyzed?",1,"4");
+% maxboxes = str2num(maxboxes{1});
+
+for j = 1:99 %% goes through 99 possible bbs to detect the ID number
+    tok{j} = regexp(fullpath{j},'(?<=BB)\d{2}','match','once'); % TODO: FIX THIS SO THAT IT'S THE ROOTNAME
+end
+uniqueBoxIDs = unique(tok);
+maxboxes = length(uniqueBoxIDs);
+
 for i = 1:maxboxes
-    logics = cellfun(@(name) contains(name, [rtnam{1},'0',num2str(i)]) | contains(name,[rtnam{1},num2str(i)]),fullpath);
+    id = uniqueBoxIDs{i};
+    logics = cellfun(@(name) contains(name, [rtnam{1},'0',id]) | contains(name,[rtnam{1},id]),fullpath);
+    
     RBBdirs{i} = fullpath(logics);
 end
 
@@ -426,12 +435,14 @@ for i = 1:length(consolTablesAllRats)
 end 
 close(rbbTimeBar)
 
-%% Detecting breaks in the time (timeskips) using diff...
+%% DIGITAL INGESTION FOR MBBS
+% Detecting breaks in the time (timeskips) using diff...
 % This actually turned out to be a pretty insane way of detecting
 % beambreaks... I set the threshold to 200 ms... Seems pretty reasonable...
 
-% figure;
-% hold on;
+if ~exist('timeResTablesAllRats','var')
+    timeResTablesAllRats = consolTablesAllRats;
+end
 for i = 1:length(timeResTablesAllRats)
     % Making a patch cell that can quickly visualize some empty data...
     timePatch = {};
@@ -448,38 +459,7 @@ for i = 1:length(timeResTablesAllRats)
     timeSkips = timediff > threshold; % Identify time skips greater than 1 second
     breaks = find(timeSkips); % Find indices of breaks
     
-    % tic;
-    % 
-    % if ~isempty(breaks)
-    %     for j = 1:length(breaks)+1
-    %         if j == 1
-    %             timePatch{j} = [tm(1) ; tm(breaks(j))];
-    %         elseif j == length(breaks)+1
-    %             timePatch{j} = [tm(breaks(j-1)+1) ; tm(end)];
-    %         else
-    %             timePatch{j} = [tm(breaks(j-1)+1) ; tm(breaks(j))];
-    %         end
-    %     end
-    % else
-    %     % There are no timegaps. timePatch should be from beginning to end
-    %     timePatch{1} = [tm(1),tm(end)];
-    % end
-    % 
-    % toc
-
-    % % Visualize the time gaps detected
-    % for j = 1:length(timePatch)
-    %     % dtTP = datetime(timePatch{j}/1e6,"ConvertFrom","posixtime", ...
-    %     %     "Format","dd-MMM-uuuu HH:mm:ss.SSS","TimeZone",'UTC');
-    %     dtTP = timePatch{j};
-    %     plot(dtTP, [1; 1]*i, 'LineWidth', 5, 'Color',"g"); % Plot each time patch
-    % end
-    % xlabel('Time');
-    % ylabel('Data Presence');
-    % title('Time Gaps in Data');
-    % ylim([0 length(consolTablesAllRats)]);
-    % xlim(datetime([experimentStart,experimentEnd] /1e6,"ConvertFrom","posixtime", ...
-    %     'Format','dd-MMM-uuuu HH:mm:ss','TimeZone','UTC'));
+    
 end
 % hold off;
 
@@ -505,7 +485,7 @@ end
 binTab = table();
 beamBreakNames = {"EIO0","EIO1","EIO2","EIO3","EIO4","EIO5","EIO6","EIO7"};
 for i = 1:length(beamBreakNames)
-    binnedTemp = binByDatetime(sltime,breakdat(:,i),minutes(1));
+    binnedTemp = binByDatetime(sltime,breakdat(:,i),hours(1));
     binTab = [binTab table(binnedTemp.data,'VariableNames',beamBreakNames{i})];
 end
 
@@ -659,8 +639,8 @@ histogram(timediff)
 
 %% MBB Beambreak probing with a simultaneous view of beambreak
 timofint = datetime('Jul-25-2023 14:41:00.000','InputFormat','MMM-dd-yyyy HH:mm:ss.SSS','TimeZone',"UTC")
-beamofint = timeResTablesAllRats{1};
-findVideoCrossRefBeamBreak(vRBBdirs{1},timofint,1800,beamofint);
+beamofint = consolTablesAllRats{1};
+findVideoCrossRefBeamBreak(vRBBdirs{1},timofint,600,beamofint);
 
 
 
