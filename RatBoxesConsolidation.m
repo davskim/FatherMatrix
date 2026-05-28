@@ -1,4 +1,4 @@
-curpath = cd;
+ curpath = cd;
 [filename, pathname] = uigetfile('*.csv', 'Select CSVs of the Raw Data',"MultiSelect","on");
 if isequal(filename,0)
     disp('User canceled');
@@ -16,7 +16,7 @@ rtnam = inputdlg("Box Root Name","What is the system prefix?",1,guess);
 % maxboxes = inputdlg("Max box number","How many BBs are to be analyzed?",1,"4");
 % maxboxes = str2num(maxboxes{1});
 
-for j = 1:99 %% goes through 99 possible bbs to detect the ID number
+for j = 1:length(fullpath) % 
     tok{j} = regexp(fullpath{j},'(?<=BB)\d{2}','match','once'); % TODO: FIX THIS SO THAT IT'S THE ROOTNAME
 end
 uniqueBoxIDs = unique(tok);
@@ -151,6 +151,32 @@ if added
     save('consolAllTablesAllRats.mat',"consolTablesAllRats",'-v7.3');
 end
 
+%% Looking for break events
+% Above converts the DigitalPin variable into BeamBreak variables... We are
+% also interested in beambreaks and NOT time spent within the beambreak...
+% So in essense, we will be counting how many "beambreak events" occur... We 
+% will most likely be consolidating the beambreaks into a single truth
+% value in the BEGINNING of the square wave...
+
+testwave = [0 0 0 0 1 0 0 0 1 1 1 1 0 1 1 1 1 0 1 1 1 1 1 1 1 1 1 0 0 0 1 0 ];
+% Should be 5 beambreaks in this test... We will count 1s...
+
+countSquarePulses(testwave) % Okay this works...
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 %% Detecting outliers for the beambreaks
 
 beamBreakNames = {'Water1Beambreak','Water2Beambreak', ...
@@ -191,6 +217,7 @@ for i = 1:length(binTabAllRats)
     bar(binTabAllRats{i}.Time,binTabAllRats{i}.Water2Beambreak)
     bar(binTabAllRats{i}.Time,binTabAllRats{i}.Food1Beambreak)
     bar(binTabAllRats{i}.Time,binTabAllRats{i}.Food2Beambreak)
+    legend({"Water1 BB","Water2 BB","Food1 BB","Food2 BB"})
 end
 
 
