@@ -16,3 +16,10 @@ tim = actigAllTables{1,box}.realTime(log,:);
 
 max(find(pix))
 tim(ans)
+
+
+%%
+log = RestrictBasedOnTime(datetime("07042025_140000","InputFormat","MMddyyyy_HHmmss","TimeZone","UTC") ...
+    ,datetime("07042025_150000","InputFormat","MMddyyyy_HHmmss","TimeZone","UTC"),consolTablesAllRats{1}.UTC);
+
+consolTablesAllRats{1}(log,2:end)

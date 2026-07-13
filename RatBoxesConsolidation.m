@@ -46,7 +46,7 @@ if strcmp(res, 'Yes')
 else
     % if user didn't choose a consol file, then you try to find one
     consolTablesAllRats = {};
-    if ~exist('consolAllTablesAllRats.mat','file')
+    % if ~exist('consolAllTablesAllRats.mat','file')
         rbbStageBar = waitbar(0,'Loading RBB');
         for i = 1:length(RBBdirs)
             specRBB = RBBdirs{i};
@@ -65,14 +65,14 @@ else
         end
         close(rbbStageBar)
         save('consolAllTablesAllRats.mat',"consolTablesAllRats",'-v7.3');
-    else
-        res = questdlg("Oh! Preprocessed data found. Load this for analysis?");
-        if strcmp(res,'Yes')
-        load("consolAllTablesAllRats.mat")
-        else
-            error('Stopping analysis')
-        end
-    end
+    % else
+    %     res = questdlg("Oh! Preprocessed data found. Load this for analysis?");
+    %     if strcmp(res,'Yes')
+    %     load("consolAllTablesAllRats.mat")
+    %     else
+    %         error('Stopping analysis')
+    %     end
+    % end
 
 end
 
@@ -603,8 +603,8 @@ while 1
 end
 
 %%
-timofint = datetime('Jul-11-2025 00:01:00.000','InputFormat','MMM-dd-yyyy HH:mm:ss.SSS','TimeZone',"UTC")
-findVideofromDatetime(vRBBdirs{3},timofint,30,true);
+timofint = datetime('May-11-2022 22:15:00.000','InputFormat','MMM-dd-yyyy HH:mm:ss.SSS','TimeZone',"UTC")
+findVideofromDatetime(vRBBdirs{7},timofint,3600,true);
 
 
 %%
@@ -844,7 +844,7 @@ function [frames, frametimes] = findVideofromDatetime(vRBBs,frame2find,frames2ge
             mon = specVideoFrames.(3);
             dy = specVideoFrames.(4);
             tm = specVideoFrames.(5);
-            yr = yearFromTitle(name);
+            yr = yearFromTitle(nam);
             
             dateText = strcat(mon, {' '}, string(dy), {' '}, string(yr), {' '}, string(tm));
             framet = datetime(dateText, 'InputFormat', 'MMM dd yyyy HH:mm:ss.SSS','TimeZone',"UTC");

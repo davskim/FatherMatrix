@@ -1,0 +1,5 @@
+%%
+load("CircadianBinTest.mat")
+
+%% 
+CircadianBin(binnedHr.t,binnedHr.sum,'hour',)
