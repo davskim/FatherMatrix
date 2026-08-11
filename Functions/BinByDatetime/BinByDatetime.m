@@ -17,6 +17,6 @@ function [bindata] = BinByDatetime(t,data,bintype,func)
 
     TT = timetable(t, data);
     
-    bindata  = retime(TT, 'regular', func,'TimeStep',bintype); % 15-minute bins
+    bindata  = retime(TT, 'regular', func,'TimeStep',bintype);
     bindata = splitvars(bindata);
 end

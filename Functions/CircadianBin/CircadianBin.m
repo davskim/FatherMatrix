@@ -1,4 +1,6 @@
 function [circbin,thetas,times,circ2stds] = CircadianBin(bintime,bindata,bintype,consolidationMethod)
+    % Bins circadian data.
+        % Expects bintype to be a char either 'hour' or 'minute' or 'second'
     if ~exist('consolidationMethod','var')
         consolidationMethod = @mean;
     end
